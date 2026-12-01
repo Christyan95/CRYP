@@ -1,0 +1,46 @@
+# Gradle & Android Build Outputs
+.gradle/
+build/
+*/build/
+*/*/build/
+.cxx/
+*/.cxx/
+*/*/.cxx/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.crt
+keystore.properties
+
+# CI / Security Reports
+*.sarif
+cryp-sbom*.json
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+captures/
+.externalNativeBuild/
+
+# Native vendored sources (fetched and verified via SHA-256 script)
+native/libsodium/src/
+native/libsodium/tarball/
+
+# Secrets & Environment
+.env
+.env.*
+*.vault
+*.bin
+!**/test/resources/*.bin

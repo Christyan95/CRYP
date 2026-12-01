@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <!--
+      RN-12 / ADR-006 (CONGELADO): EXATAMENTE ZERO PERMISSOES (<uses-permission>).
+      Remove tambem a permissao sintetica injetada transitivamente pelo androidx.core.
+  -->
+  <permission
+    android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    tools:node="remove" />
+  <uses-permission
+    android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    tools:node="remove" />
+
+  <application
+    android:name=".CrypApplication"
+    android:allowBackup="false"
+    android:dataExtractionRules="@xml/data_extraction_rules"
+    android:enableOnBackInvokedCallback="true"
+    android:fullBackupContent="@xml/full_backup_content"
+    android:icon="@mipmap/ic_launcher"
+    android:label="@string/app_name"
+    android:roundIcon="@mipmap/ic_launcher_round"
+    android:supportsRtl="false"
+    android:theme="@style/Theme.Cryp"
+    android:usesCleartextTraffic="false">
+
+    <activity
+      android:name=".MainActivity"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:launchMode="singleTask"
+      android:screenOrientation="portrait"
+      android:windowSoftInputMode="stateAlwaysHidden|adjustResize">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+
+    <!-- Remove receiver exportado injetado transitivamente pelo androidx.profileinstaller -->
+    <receiver
+      android:name="androidx.profileinstaller.ProfileInstallReceiver"
+      tools:node="remove" />
+
+  </application>
+
+</manifest>

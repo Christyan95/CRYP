@@ -1,0 +1,59 @@
+rules:
+  - id: cryp-forbid-android-log
+    languages: [kotlin]
+    severity: ERROR
+    message: "Proibido uso de android.util.Log no codigo de producao CRYP (risco de vazamento no logcat - RN-12)."
+    paths:
+      include:
+        - "app/src/main/**"
+        - "core/**/src/main/**"
+    pattern-either:
+      - pattern: android.util.Log.$METHOD(...)
+      - pattern: Log.$METHOD(...)
+
+  - id: cryp-forbid-shared-preferences
+    languages: [kotlin]
+    severity: ERROR
+    message: "Proibido uso de SharedPreferences no CRYP. Use BinaryPreferencesStore ou MonotonicThrottleStore com CRC32."
+    paths:
+      include:
+        - "app/src/main/**"
+        - "core/**/src/main/**"
+    pattern-either:
+      - pattern: $CTX.getSharedPreferences(...)
+      - pattern: PreferenceManager.getDefaultSharedPreferences(...)
+
+  - id: cryp-forbid-insecure-random
+    languages: [kotlin]
+    severity: ERROR
+    message: "Proibido Random nao-criptografico em crypto/storage/session. Utilize CSPRNG da libsodium (randombytes_buf) ou SecureRandom."
+    paths:
+      include:
+        - "core/crypto-jni/src/main/**"
+        - "core/storage/src/main/**"
+        - "core/session/src/main/**"
+    pattern-either:
+      - pattern: kotlin.random.Random.$METHOD(...)
+      - pattern: java.util.Random(...)
+
+  - id: cryp-forbid-native-textfield-ime
+    languages: [kotlin]
+    severity: ERROR
+    message: "Proibido TextField/OutlinedTextField/BasicTextField no CRYP para impedir invocacao do teclado do sistema (RN-10 / RN-11)."
+    paths:
+      include:
+        - "app/src/main/**"
+        - "core/keyboard/src/main/**"
+    pattern-either:
+      - pattern: TextField(...)
+      - pattern: OutlinedTextField(...)
+      - pattern: BasicTextField(...)
+
+  - id: cryp-forbid-raw-jni-pointer-cast
+    languages: [c]
+    severity: ERROR
+    message: "Proibido converter jlong diretamente para ponteiro nativo (CWE-415/CWE-416). Use a tabela g_handle_table com token CSPRNG."
+    paths:
+      include:
+        - "core/crypto-jni/src/main/cpp/**"
+    pattern-regex: '\(\s*cryp_key_slot_t\s*\*\s*\)\s*\(\s*uintptr_t\s*\)'

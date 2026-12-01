@@ -1,0 +1,197 @@
+name: "CRYP · DevSecOps & Android Release CI"
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+# Regra R5 (cicd_criar): menor privilegio absoluto na raiz; cada job eleva apenas o necessario
+permissions: {}
+
+# Regra R7 (cicd_criar): cancela execucoes obsoletas da mesma branch/PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pre-flight-security:
+    name: "01 · Pre-flight, Secret Scan, Gates & Semgrep SAST"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: "Checkout do Repositorio (historico completo para Gitleaks)"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "Varredura Fail-Fast de Segredos (Gitleaks)"
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: "Auditoria Estatica de Arquitetura, Manifesto, JNI e C99"
+        run: python3 scripts/verify_architecture_gates.py
+
+      - name: "SAST Customizado AppSec CRYP (Semgrep -> SARIF)"
+        run: |
+          python3 -m pip install --quiet semgrep
+          semgrep scan --config .semgrep/cryp-appsec.yml --error --sarif --output semgrep.sarif
+
+      - name: "Publicar SARIF Semgrep no GitHub Security"
+        uses: github/codeql-action/upload-sarif@v3
+        if: always() && hashFiles('semgrep.sarif') != ''
+        with:
+          sarif_file: semgrep.sarif
+          category: cryp-semgrep-sast
+
+  sca-and-sbom:
+    name: "02 · SCA Vulnerabilities (Trivy) & SBOM CycloneDX (Syft)"
+    needs: [pre-flight-security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: "Checkout do Repositorio"
+        uses: actions/checkout@v4
+
+      - name: "Scan de Dependencias e Configuracao (Trivy CRITICAL/HIGH)"
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln,misconfig"
+          format: "sarif"
+          output: "trivy-results.sarif"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: "Publicar SARIF Trivy no GitHub Security"
+        uses: github/codeql-action/upload-sarif@v3
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        with:
+          sarif_file: trivy-results.sarif
+          category: cryp-trivy-sca
+
+      - name: "Gerar SBOM CycloneDX (Syft)"
+        uses: anchore/sbom-action@v0
+        with:
+          path: "."
+          format: "cyclonedx-json"
+          output-file: "cryp-sbom.cdx.json"
+
+      - name: "Publicar Artefato SBOM"
+        uses: actions/upload-artifact@v4
+        with:
+          name: cryp-sbom-${{ github.sha }}
+          path: cryp-sbom.cdx.json
+          retention-days: 30
+
+  android-build-test-verify:
+    name: "03 · NDK Build, Testes JVM, Compilacao androidTest & Binary Gates"
+    needs: [pre-flight-security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: "Checkout do Repositorio"
+        uses: actions/checkout@v4
+
+      - name: "Setup JDK 17 (Temurin)"
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: "Setup Android SDK 35, NDK 27.2.12479018 & CMake 3.22.1"
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1"
+
+      - name: "Baixar e Verificar SHA-256 Oficial da libsodium 1.0.20"
+        run: bash scripts/fetch_libsodium.sh
+
+      - name: "Setup Gradle 8.11.1 com Cache"
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: "Executar Testes Unitarios JVM (Todos os Modulos)"
+        run: |
+          gradle :core:domain:test :core:keyboard:testDebugUnitTest :core:session:testDebugUnitTest :core:crypto-jni:testDebugUnitTest --stacktrace --console=plain
+
+      - name: "Compilar APKs de Testes Instrumentados (Impede Regressao de Compilacao androidTest)"
+        run: |
+          gradle :core:crypto-jni:assembleDebugAndroidTest :core:storage:assembleDebugAndroidTest :app:assembleDebugAndroidTest --stacktrace --console=plain
+
+      - name: "Validar Gate Zero Permissoes & Compilar Release APK"
+        run: |
+          gradle :app:verifyReleaseSecurityManifest :app:assembleRelease --stacktrace --console=plain
+
+      - name: "Validar Orcamento (< 8 MiB), Alinhamento 16 KiB ELF, 0 Permissoes (aapt2) & SHA-256"
+        run: |
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            APK_PATH="app/build/outputs/apk/release/app-release-unsigned.apk"
+          fi
+          test -f "$APK_PATH"
+
+          APK_SIZE=$(stat -c%s "$APK_PATH")
+          echo "Release APK: ${APK_PATH} (${APK_SIZE} bytes)"
+          if [ "$APK_SIZE" -gt 8388608 ]; then
+            echo "[ERRO] APK excedeu orcamento maximo de 8 MiB!" >&2
+            exit 1
+          fi
+
+          unzip -p "$APK_PATH" lib/arm64-v8a/libcryp_vault_jni.so > /tmp/libcryp_vault_jni.so
+          readelf -l /tmp/libcryp_vault_jni.so | grep -E "LOAD.*0x4000"
+          echo "[OK] Alinhamento 16 KiB (0x4000) verificado em libcryp_vault_jni.so."
+
+          AAPT2="${ANDROID_HOME}/build-tools/35.0.0/aapt2"
+          if "$AAPT2" dump permissions "$APK_PATH" | grep -q "uses-permission"; then
+            echo "[ERRO] Permissao proibida encontrada no binario APK final (ADR-006)!" >&2
+            "$AAPT2" dump permissions "$APK_PATH" >&2
+            exit 1
+          fi
+          echo "[OK] aapt2 confirmou EXATAMENTE 0 permissoes no binario APK final."
+
+          mkdir -p dist
+          cp "$APK_PATH" "dist/cryp-${GITHUB_SHA::12}.apk"
+          (cd dist && sha256sum "cryp-${GITHUB_SHA::12}.apk" > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: "Publicar Artefato Imutavel de Release + SHA256SUMS"
+        uses: actions/upload-artifact@v4
+        with:
+          name: cryp-release-apk-${{ github.sha }}
+          path: dist/
+          retention-days: 30
+
+  provenance-attestation:
+    name: "04 · SLSA Build Provenance Attestation (OIDC Keyless)"
+    needs: [sca-and-sbom, android-build-test-verify]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+      contents: read
+    steps:
+      - name: "Baixar Artefato Imutavel do Build"
+        uses: actions/download-artifact@v4
+        with:
+          name: cryp-release-apk-${{ github.sha }}
+          path: dist/
+
+      - name: "Emitir Atestacao SLSA via OIDC (Zero Chaves Estaticas)"
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "dist/*.apk"
