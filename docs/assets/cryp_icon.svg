@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1024" height="1024">
+  <defs>
+    <linearGradient id="chromeMain" x1="20%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="28%" stop-color="#B8C4D4"/>
+      <stop offset="52%" stop-color="#E8EEF6"/>
+      <stop offset="78%" stop-color="#8E9BAE"/>
+      <stop offset="100%" stop-color="#D5DEE9"/>
+    </linearGradient>
+    <linearGradient id="chromeCore" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="45%" stop-color="#B3BFCF"/>
+      <stop offset="72%" stop-color="#E4ECF5"/>
+      <stop offset="100%" stop-color="#7F8B9E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Monograma C chanfrado em cromo escovado (100% sem fundo) -->
+  <path
+    d="M30.5,27 L77.5,27 L81,30.5 L81,44.5 L71.5,44.5 L71.5,36.5 L36.5,36.5 L36.5,71.5 L71.5,71.5 L71.5,63.5 L81,63.5 L81,77.5 L77.5,81 L30.5,81 L27,77.5 L27,30.5 Z"
+    fill="url(#chromeMain)" />
+
+  <!-- Chanfros especular e sombra metalica -->
+  <path
+    d="M27.6,77.2 L27.6,30.8 L30.8,27.6 L77.2,27.6 L80.4,30.8"
+    fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.05" stroke-linejoin="miter" />
+  <path
+    d="M80.4,31.2 L80.4,44.0 L71.9,44.0 M36.9,36.9 L71.1,36.9 M80.4,63.9 L80.4,77.2 L77.2,80.4 L30.8,80.4 L27.6,77.2"
+    fill="none" stroke="#3E4859" stroke-opacity="0.7" stroke-width="1.05" stroke-linejoin="miter" />
+
+  <!-- Fechadura central vazada (even-odd, cavidade 100% transparente sem fundo) -->
+  <path
+    fill-rule="evenodd"
+    fill="url(#chromeCore)"
+    d="M54,42.8 C51.0,42.8 48.6,45.2 48.6,48.2 C48.6,50.0 49.5,51.6 50.8,52.6 L50.8,62.0 C50.8,63.8 52.2,65.2 54.0,65.2 C55.8,65.2 57.2,63.8 57.2,62.0 L57.2,52.6 C58.5,51.6 59.4,50.0 59.4,48.2 C59.4,45.2 57.0,42.8 54.0,42.8 Z M54.0,45.7 C55.4,45.7 56.5,46.8 56.5,48.2 C56.5,49.2 55.9,50.0 55.1,50.4 L55.1,61.6 C55.1,62.2 54.6,62.7 54.0,62.7 C53.4,62.7 52.9,62.2 52.9,61.6 L52.9,50.4 C52.1,50.0 51.5,49.2 51.5,48.2 C51.5,46.8 52.6,45.7 54.0,45.7 Z" />
+</svg>

@@ -1,0 +1,8 @@
+# Donos obrigatórios de revisão por área crítica de segurança
+* @security-architect
+/core/crypto-jni/ @security-architect @crypto-reviewer
+/core/storage/ @security-architect
+/core/session/ @security-architect
+/gradle/security-gates.gradle.kts @security-architect
+/app/src/main/AndroidManifest.xml @security-architect
+/.github/workflows/ @security-architect

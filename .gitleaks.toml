@@ -1,0 +1,21 @@
+title = "CRYP DevSecOps Secret Scanning Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Excecoes estritamente delimitadas para placeholders sinteticos de documentacao e testes."
+paths = [
+  '''keystore\.properties\.example$''',
+  '''.*/src/test/.*''',
+  '''.*/src/androidTest/.*''',
+]
+stopwords = [
+  "SENHA_FORTE_KEYSTORE",
+  "SENHA_FORTE_CHAVE",
+  "SUBSTITUA_POR_SENHA_FORTE_KEYSTORE",
+  "SUBSTITUA_POR_SENHA_FORTE_CHAVE",
+  "CF:46:02:A9:F5:0B:8E:29:2E:64:62:B9:15:C4:12:59:D1:52:14:BC:EF:9F:2D:A3:84:DC:36:7F:D6:70:92:2E",
+  "ebb65ef6ca439333c2bb41a0c1990587288da07f6c7fd07cb3a18cc18d30ce19",
+  "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6",
+]
